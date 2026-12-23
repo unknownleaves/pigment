@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Get the code (plain git, because this repo uses SHA-256)
@@ -74,6 +74,40 @@ jobs:
             dist/*.deb
             dist/*.yml
             dist/*.blockmap
+  mac:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Get the code (plain git, because this repo uses SHA-256)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 | tr -d '\n')" fetch -q --depth 1 https://github.com/$GITHUB_REPOSITORY $GITHUB_SHA
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run vendor
+      - name: Build
+        env: { GH_TOKEN: '${{ github.token }}', CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+        run: npx electron-builder --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.yml
+            dist/*.blockmap
   android:
     needs: check
     if: needs.check.outputs.release == 'true'
@@ -89,7 +123,6 @@ jobs:
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - uses: android-actions/setup-android@v3
       - run: npm ci
       - run: npm run vendor
       - name: Make the Android project
@@ -125,10 +158,19 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 | tr -d '\n')" fetch -q --depth 1 https://github.com/$GITHUB_REPOSITORY $GITHUB_SHA
           git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v4
-        with: { path: files, merge-multiple: true }
+        with: { path: files, merge-multiple: true, pattern: '{desktop-*,android}' }
       - name: Publish
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           V=${{ needs.check.outputs.version }}
           ls -la files
           gh release create "v$V" files/* -R "$GITHUB_REPOSITORY" --title "Pigment $V" --notes-file RELEASE_NOTES.md --latest
+  release-mac:
+    needs: [check, release, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true, pattern: 'mac-*' }
+      - name: Add the Mac files to the release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload "v${{ needs.check.outputs.version }}" files/* -R "$GITHUB_REPOSITORY" --clobber
