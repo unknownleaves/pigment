@@ -1,0 +1,28 @@
+# Runs the README's PowerShell line on a clean Windows machine against the live release.
+name: Test installer
+on:
+  push: { paths: [install.ps1, .github/workflows/test-installer.yml] }
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Paste the line
+        shell: powershell
+        run: irm https://raw.githubusercontent.com/unknownleaves/pigment/main/install.ps1 | iex
+      - name: Check it is installed and running
+        shell: powershell
+        run: |
+          Start-Sleep 12
+          $p = Get-Process Pigment -ErrorAction SilentlyContinue
+          if (-not $p) { throw 'Pigment is not running' }
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'Pigment*.lnk'
+          if (-not $lnk) { throw 'No Start menu shortcut' }
+          Write-Host "RUNNING $($p.Count) processes, version $((Get-Item $p[0].Path).VersionInfo.ProductVersion), shortcut $($lnk[0].Name)"
+      - name: Uninstall
+        shell: powershell
+        run: |
+          & ([scriptblock]::Create((irm https://raw.githubusercontent.com/unknownleaves/pigment/main/install.ps1))) -Uninstall
+          Start-Sleep 5
+          if (Test-Path "$env:LOCALAPPDATA\Programs\Pigment\Pigment.exe") { throw 'Still installed' }
+          Write-Host 'UNINSTALLED OK'
