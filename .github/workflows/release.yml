@@ -1,0 +1,134 @@
+# Builds Pigment for Windows, macOS, Linux and Android, tests the Windows installer,
+# and publishes a GitHub release whenever the version in package.json goes up.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: release, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - name: Get the code (plain git, because this repo uses SHA-256)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 | tr -d '\n')" fetch -q --depth 1 https://github.com/$GITHUB_REPOSITORY $GITHUB_SHA
+          git checkout -q FETCH_HEAD
+      - id: v
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> $GITHUB_OUTPUT
+          if gh release view "v$V" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "release=false" >> $GITHUB_OUTPUT; else echo "release=true" >> $GITHUB_OUTPUT; fi
+  desktop:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Get the code (plain git, because this repo uses SHA-256)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 | tr -d '\n')" fetch -q --depth 1 https://github.com/$GITHUB_REPOSITORY $GITHUB_SHA
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run vendor
+      - name: Build
+        env: { GH_TOKEN: '${{ github.token }}', CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+        run: npx electron-builder --publish never
+      - name: Test the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist -Filter 'Pigment-Setup-*.exe' | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Pigment\Pigment.exe'
+          if (-not (Test-Path $exe)) { throw "Pigment.exe was not installed at $exe" }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 12
+          if ($p.HasExited) { throw "Pigment closed straight after opening (exit code $($p.ExitCode))" }
+          Get-Process Pigment -ErrorAction SilentlyContinue | Stop-Process -Force
+          Write-Host "Installed and opened fine: $exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.yml
+            dist/*.blockmap
+  android:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code (plain git, because this repo uses SHA-256)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 | tr -d '\n')" fetch -q --depth 1 https://github.com/$GITHUB_REPOSITORY $GITHUB_SHA
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run vendor
+      - name: Make the Android project
+        run: |
+          npx cap add android
+          mkdir -p assets && cp build/icon.png assets/icon-only.png && cp build/icon-foreground.png assets/icon-foreground.png && cp build/icon-background.png assets/icon-background.png
+          npx capacitor-assets generate --android --iconBackgroundColor '#141416' --iconBackgroundColorDark '#141416' --splashBackgroundColor '#0D0D0F' --splashBackgroundColorDark '#0D0D0F'
+          V=${{ needs.check.outputs.version }}
+          CODE=$(node -p "const [a,b,c]='$V'.split('.').map(Number);a*10000+b*100+c")
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/; s/versionName \"[^\"]*\"/versionName \"$V\"/" android/app/build.gradle
+          sed -i "s/minifyEnabled true/minifyEnabled false/" android/app/build.gradle
+          npx cap sync android
+      - name: Build the APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > release.keystore; KS=release.keystore; PASS="$KS_PASS"; ALIAS=${{ secrets.ANDROID_KEY_ALIAS || 'pigment' }}; else KS=android-signing/pigment-dev.keystore; PASS=pigment-dev; ALIAS=pigment; fi
+          npx cap build android --keystorepath "$PWD/$KS" --keystorepass "$PASS" --keystorealias "$ALIAS" --keystorealiaspass "$PASS" --androidreleasetype APK --signing-type apksigner
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          mkdir -p out && cp "$APK" "out/Pigment-${{ needs.check.outputs.version }}-android.apk"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: out/*.apk, if-no-files-found: error }
+  release:
+    needs: [check, desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code (plain git, because this repo uses SHA-256)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 | tr -d '\n')" fetch -q --depth 1 https://github.com/$GITHUB_REPOSITORY $GITHUB_SHA
+          git checkout -q FETCH_HEAD
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=${{ needs.check.outputs.version }}
+          ls -la files
+          gh release create "v$V" files/* -R "$GITHUB_REPOSITORY" --title "Pigment $V" --notes-file RELEASE_NOTES.md --latest

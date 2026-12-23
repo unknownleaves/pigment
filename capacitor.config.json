@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.unknownleaves.pigment",
+  "appName": "Pigment",
+  "webDir": "src",
+  "backgroundColor": "#0D0D0F",
+  "android": { "allowMixedContent": false, "captureInput": true }
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+android/
+src/vendor/
+src/fonts/
+src/photo.png
+src/boat.png
+src/light.png
+*.log
+.DS_Store
+assets/

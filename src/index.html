@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Pigment</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="nodoc">
+  <header id="top">
+    <button id="homeBtn" class="logo" aria-label="Home" title="Home"></button>
+    <div id="title"><span id="docName">Pigment</span><span id="docMeta"></span></div>
+    <span class="grow"></span>
+    <nav id="ws" aria-label="Workspaces"><button data-ws="edit" class="on">Edit</button><button data-ws="stack">Stack</button><button data-ws="colour">Colour</button><button data-ws="draw">Draw</button></nav>
+    <span class="grow"></span>
+    <div class="touchonly"><button class="ib" id="tUndo" aria-label="Undo"></button><button class="ib" id="tRedo" aria-label="Redo"></button></div>
+    <button id="findBtn" class="find"><span class="ico" data-i="search"></span><span class="lbl">Find any tool</span><kbd>Ctrl K</kbd></button>
+    <button id="exportBtn" class="pri">Export</button>
+    <span id="winpad"></span>
+  </header>
+  <nav id="rail" aria-label="Tools"></nav>
+  <main id="stage">
+    <canvas id="under"></canvas><canvas id="view"></canvas><canvas id="over"></canvas>
+    <div id="stack3d" hidden></div>
+    <div id="ctx" role="toolbar" aria-label="Tool options"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="busy" hidden><span class="spin"></span><span id="busyMsg">Working</span></div>
+  </main>
+  <aside id="panel" aria-label="Panel"></aside>
+  <footer id="ink"><div class="inkhead"><strong>Ink line</strong><span class="dim">Every edit, in order. Click any point to go back to it.</span><span class="grow"></span><button id="verBtn" class="link">Versions</button></div><div id="inkbar"></div></footer>
+  <div id="sheetBtns" class="touchonly"><button data-sheet="layers">Layers</button><button data-sheet="colour">Colour</button><button data-sheet="draw">Brush</button></div>
+  <section id="home" aria-label="Home"></section>
+</div>
+<dialog id="dlg"></dialog>
+<input type="file" id="fileIn" hidden multiple accept="image/*,.psd,.pigment,.tif,.tiff">
+<script src="vendor/agpsd.js"></script>
+<script src="vendor/pako.js"></script>
+<script src="vendor/utif.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

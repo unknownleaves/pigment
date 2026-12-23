@@ -1,0 +1,159 @@
+{
+  "name": "pigment",
+  "productName": "Pigment",
+  "version": "1.0.0",
+  "description": "Pigment photo editor: layers, retouching, colour, painting and text. Free, offline, no account.",
+  "author": {
+    "name": "unknownleaves",
+    "email": "unknownleaves@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/unknownleaves/pigment",
+  "main": "electron/main.js",
+  "scripts": {
+    "vendor": "node build/vendor.js",
+    "start": "npm run vendor && electron .",
+    "dist": "npm run vendor && electron-builder",
+    "android": "npm run vendor && npx cap sync android"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "onnxruntime-node": "1.31.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/share": "9.0.3",
+    "@fontsource-variable/caveat": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/playfair-display": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/big-shoulders-display": "^5.3.1",
+    "ag-psd": "34.2.8",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "onnxruntime-web": "1.31.1",
+    "pako": "^2.2.0",
+    "utif2": "4.1.0"
+  },
+  "build": {
+    "appId": "io.github.unknownleaves.pigment",
+    "productName": "Pigment",
+    "artifactName": "Pigment-${version}-${os}-${arch}.${ext}",
+    "files": [
+      "electron/**",
+      "src/**",
+      "package.json",
+      "!src/**/*.map",
+      "!src/photo.png",
+      "!src/boat.png",
+      "!src/light.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "fileAssociations": [
+      {
+        "ext": "pigment",
+        "name": "Pigment project",
+        "role": "Editor"
+      },
+      {
+        "ext": "psd",
+        "name": "Photoshop file",
+        "role": "Editor"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "unknownleaves",
+        "repo": "pigment",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "files": [
+        "!node_modules/onnxruntime-node/bin/napi-v*/darwin/**",
+        "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",
+        "!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Pigment-Setup-${version}.${ext}",
+      "shortcutName": "Pigment",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.photography",
+      "identity": "-",
+      "files": [
+        "!node_modules/onnxruntime-node/bin/napi-v*/win32/**",
+        "!node_modules/onnxruntime-node/bin/napi-v*/linux/**"
+      ]
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Graphics",
+      "maintainer": "unknownleaves <unknownleaves@users.noreply.github.com>",
+      "files": [
+        "!node_modules/onnxruntime-node/bin/napi-v*/win32/**",
+        "!node_modules/onnxruntime-node/bin/napi-v*/darwin/**",
+        "!node_modules/onnxruntime-node/bin/napi-v*/linux/arm64/**"
+      ]
+    },
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/**"
+    ]
+  }
+}
