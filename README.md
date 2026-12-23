@@ -54,7 +54,7 @@ The Android app is signed with the development key in `android-signing/`, so upd
 
 ## Licence
 
-Copyright © 2026 unknownleaves. All rights reserved. Using, copying, changing or sharing Pigment needs written permission: see [LICENSE](LICENSE). The components below keep their own licences: see [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+Copyright © 2026 unknownleaves. All rights reserved. Pigment is proprietary software. Using, copying, changing, sharing or selling it needs the owner's written permission, and unauthorised use may lead to legal action: see [LICENSE](LICENSE). The components below keep their own licences: see [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
 
 ## Credits
 
