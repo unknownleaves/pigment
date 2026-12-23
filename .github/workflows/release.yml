@@ -141,12 +141,39 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > release.keystore; KS=release.keystore; PASS="$KS_PASS"; ALIAS=${{ secrets.ANDROID_KEY_ALIAS || 'pigment' }}; else KS=android-signing/pigment-dev.keystore; PASS=pigment-dev; ALIAS=pigment; fi
+          export PATH="$PATH:$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)"
           npx cap build android --keystorepath "$PWD/$KS" --keystorepass "$PASS" --keystorealias "$ALIAS" --keystorealiaspass "$PASS" --androidreleasetype APK --signing-type apksigner
-          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' ! -name '*unsigned*' | head -1)
+          apksigner verify --verbose "$APK"
           mkdir -p out && cp "$APK" "out/Pigment-${{ needs.check.outputs.version }}-android.apk"
           ls -la out
       - uses: actions/upload-artifact@v4
         with: { name: android, path: out/*.apk, if-no-files-found: error }
+  android-test:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: android, path: apk }
+      - name: Let the emulator use hardware speed-up
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Write the test
+        run: |
+          cat > t.sh <<'T'
+          set -e
+          adb install apk/*.apk
+          adb shell am start -W -n io.github.unknownleaves.pigment/.MainActivity
+          ok=no
+          for i in 1 2 3 4 5 6 7 8; do sleep 8; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/u.xml > u.xml 2>/dev/null || true; if grep -q "Welcome to Pigment" u.xml; then ok=yes; break; fi; done
+          adb logcat -d | grep -E "Capacitor/Console|FATAL" | tail -20 || true
+          echo "Pigment process: $(adb shell pidof io.github.unknownleaves.pigment)"
+          echo "Home screen shown: $ok"
+          test "$ok" = yes
+          T
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, script: bash t.sh }
   release:
     needs: [check, desktop, android]
     runs-on: ubuntu-latest
