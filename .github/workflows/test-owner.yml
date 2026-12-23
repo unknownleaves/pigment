@@ -3,16 +3,38 @@ on:
   push: { paths: [owner.ps1, .github/workflows/test-owner.yml] }
   workflow_dispatch:
 jobs:
-  windows:
+  powershell:
     runs-on: windows-latest
-    strategy: { fail-fast: false, matrix: { shell: [powershell, pwsh] } }
     steps:
       - name: First run, exactly as pasted
-        shell: ${{ matrix.shell }}
+        shell: powershell
         run: |
           irm https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/owner.ps1 -Headers @{ Authorization = 'token ${{ github.token }}' } | iex
       - name: Make a key for someone and check both
-        shell: ${{ matrix.shell }}
+        shell: powershell
+        run: |
+          $o = Invoke-RestMethod https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/owner.ps1 -Headers @{ Authorization = 'token ${{ github.token }}' }
+          Set-Content owner.ps1 $o -Encoding UTF8
+          ./owner.ps1 -Name 'Sam Smith' -Days 30
+          ./owner.ps1 -Name 'Ann' -Days 0
+          . ./owner.ps1 -Name 'Code' -Days 1 | Out-Null
+          $d = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Pigment Owner'
+          @{ pub = (PublicCode); app = [IO.File]::ReadAllText("$env:APPDATA\Pigment\license.key"); given = @(Import-Csv "$d\Keys I have given out.csv" | % Key) } | ConvertTo-Json | Set-Content k.json -Encoding ascii
+          @'
+          const c=require('crypto'),k=JSON.parse(require('fs').readFileSync('k.json','utf8'));const key=c.createPublicKey({key:Buffer.from(k.pub,'base64url'),format:'der',type:'spki'});
+          for(const t of [k.app,...k.given]){const [a,b,s]=t.split('.');const ok=c.verify('sha256',Buffer.from(a+'.'+b),{key,dsaEncoding:'ieee-p1363'},Buffer.from(s,'base64url'));console.log(ok?'VALID':'INVALID',Buffer.from(b,'base64url').toString());if(!ok)process.exitCode=1}
+          '@ | Set-Content v.cjs -Encoding ascii
+          node v.cjs
+          exit $LASTEXITCODE
+  pwsh:
+    runs-on: windows-latest
+    steps:
+      - name: First run, exactly as pasted
+        shell: pwsh
+        run: |
+          irm https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/owner.ps1 -Headers @{ Authorization = 'token ${{ github.token }}' } | iex
+      - name: Make a key for someone and check both
+        shell: pwsh
         run: |
           $o = Invoke-RestMethod https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/owner.ps1 -Headers @{ Authorization = 'token ${{ github.token }}' }
           Set-Content owner.ps1 $o -Encoding UTF8
