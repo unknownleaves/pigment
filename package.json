@@ -1,13 +1,13 @@
 {
   "name": "pigment",
   "productName": "Pigment",
-  "version": "1.0.0",
-  "description": "Pigment photo editor: layers, retouching, colour, painting and text. Free, offline, no account.",
+  "version": "1.0.1",
+  "description": "Pigment photo editor: layers, retouching, colour, painting and text. Offline, no account.",
   "author": {
     "name": "unknownleaves",
     "email": "unknownleaves@users.noreply.github.com"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://github.com/unknownleaves/pigment",
   "main": "electron/main.js",
   "scripts": {
@@ -51,6 +51,8 @@
       "electron/**",
       "src/**",
       "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.txt",
       "!src/**/*.map",
       "!src/photo.png",
       "!src/boat.png",
@@ -154,6 +156,8 @@
     },
     "asarUnpack": [
       "node_modules/onnxruntime-node/**"
-    ]
-  }
+    ],
+    "copyright": "Copyright © 2026 unknownleaves. All rights reserved."
+  },
+  "private": true
 }

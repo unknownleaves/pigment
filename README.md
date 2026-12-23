@@ -2,9 +2,13 @@
 
 # Pigment
 
-A free photo editor for Windows, macOS, Linux and Android. Layers, masks, retouching, colour, painting and text, with no account, no subscription and no uploads.
+A photo editor for Windows, macOS, Linux and Android. Layers, masks, retouching, colour, painting and text, with no account, no subscription and no uploads.
+
+> **Pigment is not open source. All rights reserved.** You need the owner's written permission before you use it. To ask, [open an issue](https://github.com/unknownleaves/pigment/issues) and say who you are and what it's for. See [LICENSE](LICENSE).
 
 ## Install
+
+For people who have permission.
 
 **Windows:** paste this into PowerShell:
 
@@ -47,6 +51,10 @@ Nothing you open is uploaded. The app only goes online to check for updates and,
 `npm ci`, then `npm start` to run it, or `npm run dist` for installers. Releases are built by GitHub Actions whenever the version in `package.json` goes up.
 
 The Android app is signed with the development key in `android-signing/`, so updates install over each other. To use a private key instead, add the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` (note that switching keys means uninstalling the old app once).
+
+## Licence
+
+Copyright © 2026 unknownleaves. All rights reserved. Using, copying, changing or sharing Pigment needs written permission: see [LICENSE](LICENSE). The components below keep their own licences: see [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
 
 ## Credits
 

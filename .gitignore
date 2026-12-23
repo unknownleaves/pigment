@@ -9,3 +9,4 @@ src/light.png
 *.log
 .DS_Store
 assets/
+src/legal/

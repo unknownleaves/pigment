@@ -18,6 +18,8 @@ if ($Uninstall) {
   return
 }
 
+Write-Host 'Copyright (c) 2026 unknownleaves. All rights reserved. Use needs the owner''s permission.'
+Write-Host ''
 $headers = @{ 'User-Agent' = 'pigment-installer' }
 $rel = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers $headers
 $version = $rel.tag_name.TrimStart('v')

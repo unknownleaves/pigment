@@ -11,4 +11,6 @@ let css = '';
 for (const [pkg, file, fam, w] of F) { const src = nm(pkg + '/files/' + file); if (!fs.existsSync(src)) { console.warn('missing font', src); continue; } fs.copyFileSync(src, out('fonts/' + file)); css += `@font-face{font-family:"${fam}";src:url(${file}) format("woff2");font-weight:${w};font-display:swap}\n`; }
 fs.writeFileSync(out('fonts/fonts.css'), css);
 if (fs.existsSync(path.join(R, 'build/icon.png'))) fs.copyFileSync(path.join(R, 'build/icon.png'), out('icon.png'));
+fs.mkdirSync(out('legal'), { recursive: true });
+fs.copyFileSync(path.join(R, 'LICENSE'), out('legal/LICENSE.txt')); fs.copyFileSync(path.join(R, 'THIRD_PARTY_NOTICES.txt'), out('legal/THIRD_PARTY_NOTICES.txt'));
 console.log('vendored');

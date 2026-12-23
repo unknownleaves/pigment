@@ -10,7 +10,7 @@ import { subjectMask, modelReady, modelInfo } from './ai.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), stage = $('#stage'), under = $('#under'), view = $('#view'), over = $('#over');
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 document.body.classList.toggle('mac', /Mac/.test(navigator.platform) && !!IO.NATIVE);
 if (IO.NATIVE && !/Mac/.test(navigator.platform)) document.body.classList.add('wincaption');
 if (S.platform === 'android') S.settings.model = 'fast';
